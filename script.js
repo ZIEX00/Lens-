@@ -49,6 +49,7 @@ if (heroVisual && heroPreview && window.matchMedia("(pointer: fine)").matches) {
 const videoModal = document.getElementById("video-modal");
 const imageModal = document.getElementById("image-modal");
 const portfolioVideo = document.getElementById("portfolio-video");
+const portfolioYoutube = document.getElementById("portfolio-youtube");
 const portfolioImage = document.getElementById("portfolio-image");
 const mediaTriggers = document.querySelectorAll("[data-video], [data-image]");
 const imageModalPrevious = document.querySelector(".image-modal-previous");
@@ -166,6 +167,10 @@ const closeMediaModal = (modal) => {
     portfolioVideo.pause();
     portfolioVideo.removeAttribute("src");
     portfolioVideo.load();
+    if (portfolioYoutube) {
+        portfolioYoutube.removeAttribute("src");
+        portfolioYoutube.hidden = true;
+    }
     portfolioImage.removeAttribute("src");
     clearMediaErrors(modal);
 };
@@ -174,11 +179,27 @@ mediaTriggers.forEach((trigger) => {
     trigger.addEventListener("click", () => {
         if (trigger.dataset.video) {
             clearMediaErrors(videoModal);
-            portfolioVideo.src = trigger.dataset.video;
+            const videoUrl = trigger.dataset.video;
+            const youtubeMatch = videoUrl.match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+
+            if (youtubeMatch && portfolioYoutube) {
+                portfolioVideo.pause();
+                portfolioVideo.hidden = true;
+                portfolioYoutube.hidden = false;
+                portfolioYoutube.src = `https://www.youtube-nocookie.com/embed/${youtubeMatch[1]}?autoplay=1&rel=0&playsinline=1`;
+            } else {
+                if (portfolioYoutube) {
+                    portfolioYoutube.removeAttribute("src");
+                    portfolioYoutube.hidden = true;
+                }
+                portfolioVideo.hidden = false;
+                portfolioVideo.src = videoUrl;
+            }
+
             videoModal.classList.add("is-open");
             videoModal.setAttribute("aria-hidden", "false");
             document.body.classList.add("modal-open");
-            portfolioVideo.play().catch(() => {});
+            if (!youtubeMatch) portfolioVideo.play().catch(() => {});
         }
 
         if (trigger.dataset.image) {
@@ -600,6 +621,21 @@ if (faqItems.length) {
         faqItems.forEach((item) => faqObserver.observe(item));
     } else {
         faqItems.forEach((item) => item.classList.add("is-visible"));
+    }
+}
+
+const footerRevealItems = document.querySelectorAll(".footer .container > *, .footer-bottom");
+if (footerRevealItems.length && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    footerRevealItems.forEach((item) => item.classList.add("footer-scroll-reveal"));
+    if ("IntersectionObserver" in window) {
+        const footerObserver = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                entry.target.classList.toggle("is-visible", entry.isIntersecting);
+            });
+        }, { threshold: 0.12 });
+        footerRevealItems.forEach((item) => footerObserver.observe(item));
+    } else {
+        footerRevealItems.forEach((item) => item.classList.add("is-visible"));
     }
 }
 
